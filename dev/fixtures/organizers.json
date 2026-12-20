@@ -1,0 +1,62 @@
+[
+  {
+    "id": "preview-org-1",
+    "name": "Sample Downtown Stage",
+    "contact": "Stage events team",
+    "email": "stage@example.com",
+    "city": "Lafayette",
+    "status": "active",
+    "joined": "2026-10-21T10:54:54.267276+00:00",
+    "description": "Fictional live music venue and event organizer."
+  },
+  {
+    "id": "preview-org-2",
+    "name": "Sample Market Collective",
+    "contact": "Market events team",
+    "email": "market@example.com",
+    "city": "Lafayette",
+    "status": "active",
+    "joined": "2026-11-10T10:54:54.267276+00:00",
+    "description": "Fictional community market organizer."
+  },
+  {
+    "id": "preview-org-3",
+    "name": "Sample Arts Space",
+    "contact": "Workshop coordinator",
+    "email": "arts@example.com",
+    "city": "Lafayette",
+    "status": "pending",
+    "joined": "2026-12-17T10:54:54.267276+00:00",
+    "description": "Fictional small art studio with limited-capacity workshops."
+  },
+  {
+    "id": "preview-org-4",
+    "name": "Sample Community Group",
+    "contact": "Community events team",
+    "email": "community@example.com",
+    "city": "Youngsville",
+    "status": "active",
+    "joined": "2026-11-29T10:54:54.267276+00:00",
+    "description": "Fictional community group organizing family-friendly outdoor activities."
+  },
+  {
+    "id": "preview-org-5",
+    "name": "Sample Social Club",
+    "contact": "Social events team",
+    "email": "social@example.com",
+    "city": "Broussard",
+    "status": "active",
+    "joined": "2026-12-08T10:54:54.267276+00:00",
+    "description": "Fictional nightlife event organizer."
+  },
+  {
+    "id": "preview-org-6",
+    "name": "Sample Bayou Workshops",
+    "contact": "Workshop team",
+    "email": "bayou@example.com",
+    "city": "Scott",
+    "status": "pending",
+    "joined": "2026-12-19T10:54:54.267276+00:00",
+    "description": "Fictional business awaiting an organizer account review."
+  }
+]

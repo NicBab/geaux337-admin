@@ -1,0 +1,62 @@
+[
+  {
+    "id": "preview-audit-1",
+    "timestamp": "2026-12-20T07:18:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Event approved",
+    "resource": "Acoustic Sessions",
+    "domain": "events",
+    "outcome": "success",
+    "detail": "Sample review completed after verifying listing information."
+  },
+  {
+    "id": "preview-audit-2",
+    "timestamp": "2026-12-19T15:42:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Organizer approved",
+    "resource": "Sample Market Collective",
+    "domain": "organizers",
+    "outcome": "success",
+    "detail": "Sample organizer account approved."
+  },
+  {
+    "id": "preview-audit-3",
+    "timestamp": "2026-12-19T10:54:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Client suspended",
+    "resource": "Morgan Comeaux",
+    "domain": "clients",
+    "outcome": "success",
+    "detail": "Sample moderation reason."
+  },
+  {
+    "id": "preview-audit-4",
+    "timestamp": "2026-12-18T10:54:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Admin sign-in",
+    "resource": "Admin portal",
+    "domain": "security",
+    "outcome": "denied",
+    "detail": "Illustrative access denial, not a real authentication event."
+  },
+  {
+    "id": "preview-audit-5",
+    "timestamp": "2026-12-17T10:54:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Event unpublished",
+    "resource": "Sample cancelled listing",
+    "domain": "events",
+    "outcome": "success",
+    "detail": "Illustrative listing moderation history."
+  },
+  {
+    "id": "preview-audit-6",
+    "timestamp": "2026-12-16T10:54:54.267276+00:00",
+    "actor": "Sample admin",
+    "action": "Admin sign-in",
+    "resource": "Admin portal",
+    "domain": "security",
+    "outcome": "success",
+    "detail": "Illustrative successful access, not a real session."
+  }
+]

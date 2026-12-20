@@ -1,0 +1,128 @@
+[
+  {
+    "id": "preview-day-0",
+    "day": "2026-12-07T10:54:54.267276+00:00",
+    "activeUsers": 45,
+    "eventViews": 112,
+    "saves": 18,
+    "ticketClicks": 9,
+    "newRegistrations": 3
+  },
+  {
+    "id": "preview-day-1",
+    "day": "2026-12-08T10:54:54.267276+00:00",
+    "activeUsers": 49,
+    "eventViews": 137,
+    "saves": 23,
+    "ticketClicks": 12,
+    "newRegistrations": 4
+  },
+  {
+    "id": "preview-day-2",
+    "day": "2026-12-09T10:54:54.267276+00:00",
+    "activeUsers": 42,
+    "eventViews": 109,
+    "saves": 17,
+    "ticketClicks": 8,
+    "newRegistrations": 2
+  },
+  {
+    "id": "preview-day-3",
+    "day": "2026-12-10T10:54:54.267276+00:00",
+    "activeUsers": 58,
+    "eventViews": 186,
+    "saves": 29,
+    "ticketClicks": 17,
+    "newRegistrations": 6
+  },
+  {
+    "id": "preview-day-4",
+    "day": "2026-12-11T10:54:54.267276+00:00",
+    "activeUsers": 69,
+    "eventViews": 245,
+    "saves": 32,
+    "ticketClicks": 23,
+    "newRegistrations": 8
+  },
+  {
+    "id": "preview-day-5",
+    "day": "2026-12-12T10:54:54.267276+00:00",
+    "activeUsers": 51,
+    "eventViews": 202,
+    "saves": 26,
+    "ticketClicks": 19,
+    "newRegistrations": 5
+  },
+  {
+    "id": "preview-day-6",
+    "day": "2026-12-13T10:54:54.267276+00:00",
+    "activeUsers": 70,
+    "eventViews": 280,
+    "saves": 45,
+    "ticketClicks": 27,
+    "newRegistrations": 6
+  },
+  {
+    "id": "preview-day-7",
+    "day": "2026-12-14T10:54:54.267276+00:00",
+    "activeUsers": 64,
+    "eventViews": 249,
+    "saves": 38,
+    "ticketClicks": 21,
+    "newRegistrations": 9
+  },
+  {
+    "id": "preview-day-8",
+    "day": "2026-12-15T10:54:54.267276+00:00",
+    "activeUsers": 72,
+    "eventViews": 305,
+    "saves": 42,
+    "ticketClicks": 29,
+    "newRegistrations": 10
+  },
+  {
+    "id": "preview-day-9",
+    "day": "2026-12-16T10:54:54.267276+00:00",
+    "activeUsers": 86,
+    "eventViews": 332,
+    "saves": 51,
+    "ticketClicks": 33,
+    "newRegistrations": 8
+  },
+  {
+    "id": "preview-day-10",
+    "day": "2026-12-17T10:54:54.267276+00:00",
+    "activeUsers": 72,
+    "eventViews": 276,
+    "saves": 41,
+    "ticketClicks": 25,
+    "newRegistrations": 7
+  },
+  {
+    "id": "preview-day-11",
+    "day": "2026-12-18T10:54:54.267276+00:00",
+    "activeUsers": 91,
+    "eventViews": 351,
+    "saves": 57,
+    "ticketClicks": 41,
+    "newRegistrations": 14
+  },
+  {
+    "id": "preview-day-12",
+    "day": "2026-12-19T10:54:54.267276+00:00",
+    "activeUsers": 83,
+    "eventViews": 317,
+    "saves": 49,
+    "ticketClicks": 36,
+    "newRegistrations": 10
+  },
+  {
+    "id": "preview-day-13",
+    "day": "2026-12-20T10:54:54.267276+00:00",
+    "activeUsers": 105,
+    "eventViews": 405,
+    "saves": 64,
+    "ticketClicks": 52,
+    "newRegistrations": 13
+  }
+]
