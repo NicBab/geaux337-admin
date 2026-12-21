@@ -1,24 +1,19 @@
+import { clientUrl } from "@/config/auth";
+import { redirect } from "next/navigation";
+import { portalAccess } from "@/features/auth/api/portal-access";
+import { PortalAccessNotice } from "@/features/auth/components/PortalAccessNotice";
 import type { ReactNode } from "react";
 import { WorkspaceShell } from "@/components/layout/WorkspaceShell";
-import { ClientCatalogProvider } from "@/features/clients/components/ClientCatalogProvider";
-import { OrganizerCatalogProvider } from "@/features/organizers/components/OrganizerCatalogProvider";
 import { EventCatalogProvider } from "@/features/events/components/EventCatalogProvider";
-import { getClientCatalog } from "@/features/clients/api/clients-catalog";
-import { getOrganizerCatalog } from "@/features/organizers/api/organizers-catalog";
 import { getEventCatalog } from "@/features/events/api/events-catalog";
 export default async function Layout({ children }: { children: ReactNode }) {
-  const [clients, organizers, events] = await Promise.all([
-    getClientCatalog(),
-    getOrganizerCatalog(),
-    getEventCatalog(),
-  ]);
+  const access = await portalAccess("admin");
+  if (access === "signed-out") redirect(clientUrl + "/login");
+  if (access !== "allowed") return <PortalAccessNotice status={access} />;
+  const events = await getEventCatalog();
   return (
-    <ClientCatalogProvider catalog={clients}>
-      <OrganizerCatalogProvider catalog={organizers}>
-        <EventCatalogProvider catalog={events}>
-          <WorkspaceShell preview={events.preview}>{children}</WorkspaceShell>
-        </EventCatalogProvider>
-      </OrganizerCatalogProvider>
-    </ClientCatalogProvider>
+    <EventCatalogProvider catalog={events} initialNow={events.generatedAt}>
+      <WorkspaceShell preview={events.preview}>{children}</WorkspaceShell>
+    </EventCatalogProvider>
   );
 }

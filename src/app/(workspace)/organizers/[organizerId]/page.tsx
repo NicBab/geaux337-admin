@@ -1,4 +1,4 @@
-import { OrganizerDetailPage } from "@/features/organizers/components/OrganizerDetailPage";
+import { ApplicationDetail } from "@/features/organizers/components/ApplicationDetail";
 export const metadata = { title: "Organizer details" };
 export default async function Page({
   params,
@@ -6,5 +6,5 @@ export default async function Page({
   params: Promise<{ organizerId: string }>;
 }) {
   const { organizerId } = await params;
-  return <OrganizerDetailPage id={organizerId} />;
+  return <ApplicationDetail id={organizerId} />;
 }

@@ -5,6 +5,7 @@ import {
   readDevelopmentCatalog,
   type DevelopmentCatalog,
 } from "@/lib/development-catalog";
+import { isPromotionPlan } from "../event-promotions";
 import type { AdminEvent } from "../events.types";
 type Fixture = Omit<AdminEvent, "image_url"> & { image_file: string };
 function isEvent(value: unknown): value is Fixture {
@@ -41,8 +42,16 @@ function isEvent(value: unknown): value is Fixture {
       "cancelled",
       "rejected",
       "unpublished",
+      "passed",
+      "archived",
     ].includes(String(r.status)) &&
     ["none", "external", "native"].includes(String(r.ticket_mode)) &&
+    (r.max_per_order === undefined ||
+      (typeof r.max_per_order === "number" &&
+        Number.isSafeInteger(r.max_per_order) &&
+        r.max_per_order >= 1 &&
+        r.max_per_order <= 100)) &&
+    (r.promotion_plan === undefined || isPromotionPlan(r.promotion_plan)) &&
     ["price", "views", "saves", "ticket_clicks"].every(
       (k) => typeof r[k] === "number" && Number.isFinite(r[k]),
     ) &&
@@ -51,7 +60,7 @@ function isEvent(value: unknown): value is Fixture {
         r[k] === undefined ||
         (typeof r[k] === "number" && Number.isFinite(r[k])),
     ) &&
-    ["lastReason", "ticket_url"].every(
+    ["lastReason", "ticket_url", "website_url"].every(
       (k) => r[k] === undefined || typeof r[k] === "string",
     ) &&
     typeof r.image_file === "string" &&
@@ -59,13 +68,19 @@ function isEvent(value: unknown): value is Fixture {
   );
 }
 export async function getEventCatalog(): Promise<
-  DevelopmentCatalog<AdminEvent>
+  DevelopmentCatalog<AdminEvent> & { generatedAt: number }
 > {
+  const generatedAt = Date.now();
   if (process.env.NODE_ENV !== "development")
-    return { records: [], preview: false, unavailable: true };
+    return { generatedAt, records: [], preview: false, unavailable: true };
   const catalog = await readDevelopmentCatalog("events.json", isEvent);
   if (!catalog.preview || catalog.unavailable)
-    return { records: [], preview: catalog.preview, unavailable: true };
+    return {
+      generatedAt,
+      records: [],
+      preview: catalog.preview,
+      unavailable: true,
+    };
   try {
     const records = await Promise.all(
       catalog.records.map(async ({ image_file, ...event }) => ({
@@ -73,8 +88,8 @@ export async function getEventCatalog(): Promise<
         image_url: `data:image/jpeg;base64,${(await readFile(path.join(process.cwd(), "dev", "fixtures", "images", image_file))).toString("base64")}`,
       })),
     );
-    return { ...catalog, records };
+    return { ...catalog, records, generatedAt };
   } catch {
-    return { records: [], preview: true, unavailable: true };
+    return { generatedAt, records: [], preview: true, unavailable: true };
   }
 }

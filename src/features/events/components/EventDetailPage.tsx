@@ -17,6 +17,8 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { formatDate, formatTime } from "@/lib/dates";
 import { useEventCatalog } from "../hooks/useEventCatalog";
+import { EventPromotionPanel } from "./EventPromotionPanel";
+import { businessWebsiteUrl } from "../event-website";
 import { EventStatusBadge } from "./EventStatusBadge";
 import type { EventStatus } from "../events.types";
 const labels: Partial<Record<EventStatus, string>> = {
@@ -40,11 +42,12 @@ export function EventDetailPage({ id }: { id: string }) {
         </Link>
       </>
     );
+  const website = businessWebsiteUrl(record.website_url);
   const actions: EventStatus[] =
     record.status === "pending_review"
       ? ["published", "rejected"]
-      : record.status === "published"
-        ? ["unpublished"]
+      : record.status === "published" || record.status === "passed"
+        ? ["rejected", "unpublished"]
         : [];
   return (
     <>
@@ -75,13 +78,15 @@ export function EventDetailPage({ id }: { id: string }) {
               fields={[
                 {
                   label: "Organizer",
-                  value: (
+                  value: record.organizerId ? (
                     <Link
                       className="text-brand hover:underline"
                       href={`/organizers/${record.organizerId}`}
                     >
                       {record.organizerName}
                     </Link>
+                  ) : (
+                    record.organizerName
                   ),
                 },
                 {
@@ -101,6 +106,24 @@ export function EventDetailPage({ id }: { id: string }) {
                   label: "Location",
                   value: `${record.address}, ${record.city}`,
                 },
+                ...(website
+                  ? [
+                      {
+                        label: "Business website",
+                        value: (
+                          <a
+                            href={website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 break-all text-brand hover:underline"
+                          >
+                            Visit website{" "}
+                            <ExternalLink className="size-3.5 shrink-0" />
+                          </a>
+                        ),
+                      },
+                    ]
+                  : []),
                 { label: "Age information", value: record.age_info },
                 { label: "Submitted", value: formatDate(record.submitted) },
               ]}
@@ -115,8 +138,8 @@ export function EventDetailPage({ id }: { id: string }) {
           <Card className="p-5">
             <h2 className="text-base font-semibold">Moderation</h2>
             <p className="mt-2 text-sm text-muted-foreground">
-              Review listing content, schedule, venue, and ticketing before
-              publication.
+              Vetted organizers publish directly. Reject or unpublish a listing
+              when necessary; historical records are retained.
             </p>
             {record.lastReason && (
               <div className="mt-4 rounded-xl bg-muted p-3">
@@ -143,7 +166,7 @@ export function EventDetailPage({ id }: { id: string }) {
               ))}
               {!actions.length && (
                 <p className="text-xs text-muted-foreground">
-                  No review action is available for this status.
+                  No moderation action is available for this status.
                 </p>
               )}
             </div>
@@ -169,6 +192,10 @@ export function EventDetailPage({ id }: { id: string }) {
                 ...(record.ticket_mode === "native"
                   ? [
                       { label: "Capacity", value: record.capacity },
+                      {
+                        label: "Maximum per order",
+                        value: record.max_per_order ?? 6,
+                      },
                       { label: "Remaining spots", value: record.remaining },
                     ]
                   : []),
@@ -194,6 +221,10 @@ export function EventDetailPage({ id }: { id: string }) {
               </p>
             )}
           </Card>
+          <EventPromotionPanel
+            key={`${record.id}-${record.promotion_plan ?? "standard"}`}
+            record={record}
+          />
         </div>
       </div>
       <h2 className="mb-3 mt-6 text-base font-semibold">Listing engagement</h2>
@@ -214,7 +245,11 @@ export function EventDetailPage({ id }: { id: string }) {
       {action && (
         <ConfirmAction
           title={labels[action] ?? "Update event"}
-          description={`Review the listing decision for ${record.title}.`}
+          description={
+            action === "rejected"
+              ? `Reject ${record.title} and remove it from public discovery. Its record and metrics will be retained.`
+              : `Confirm the listing decision for ${record.title}.`
+          }
           confirmLabel={labels[action] ?? "Confirm"}
           danger={action !== "published"}
           onClose={() => setAction(null)}

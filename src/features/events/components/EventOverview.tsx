@@ -21,7 +21,7 @@ export function EventOverview() {
         caption={
           unavailable
             ? "Not connected"
-            : `${records.length} total listings · sample catalog`
+            : `${records.length} total listings · ${records.filter((r) => r.status === "passed" || r.status === "archived").length} past events`
         }
       />
       <MetricCard

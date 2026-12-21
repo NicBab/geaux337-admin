@@ -1,9 +1,9 @@
 import { PageHeading } from "@/components/layout/PageHeading";
 import { ClientOverview } from "@/features/clients/components/ClientOverview";
 import {
-  OrganizerOverview,
-  OrganizerReviewQueue,
-} from "@/features/organizers/components/OrganizerOverview";
+  LiveOrganizerMetric,
+  LiveOrganizerQueue,
+} from "@/features/organizers/components/LiveOrganizerOverview";
 import {
   EventOverview,
   EventReviewQueue,
@@ -25,7 +25,7 @@ export default async function Page() {
       />
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4 xl:gap-4">
         <ClientOverview />
-        <OrganizerOverview />
+        <LiveOrganizerMetric />
         <EventOverview />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
@@ -36,7 +36,7 @@ export default async function Page() {
         <EventReviewQueue />
       </div>
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
-        <OrganizerReviewQueue />
+        <LiveOrganizerQueue />
         <AuditOverview catalog={audit} />
       </div>
     </>

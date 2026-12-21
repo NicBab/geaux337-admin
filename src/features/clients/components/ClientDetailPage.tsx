@@ -1,34 +1,18 @@
 "use client";
-import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Eye, Heart } from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
-import { Button, buttonClass } from "@/components/ui/Button";
+import { Button } from "@/components/ui/Button";
 import { DetailFields } from "@/components/ui/DetailFields";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { ConfirmAction } from "@/components/ui/ConfirmAction";
 import { formatDate } from "@/lib/dates";
-import { useClientCatalog } from "../hooks/useClientCatalog";
+import { useClients } from "../hooks/useClients";
 import { ClientStatusBadge } from "./ClientStatusBadge";
-import type { ClientStatus } from "../clients.types";
+
 export function ClientDetailPage({ id }: { id: string }) {
-  const { records, preview, unavailable, changeStatus } = useClientCatalog();
-  const record = records.find((r) => r.id === id);
-  const [action, setAction] = useState<ClientStatus | null>(null);
-  if (!record)
-    return (
-      <>
-        <PageHeading
-          title="Client unavailable"
-          description="This account is not available in the current catalog."
-        />
-        <Link href="/clients" className={buttonClass("outline")}>
-          Back to clients
-        </Link>
-      </>
-    );
-  const label = action === "suspended" ? "Suspend client" : "Reinstate client";
+  const { records, error, refresh } = useClients({ id });
+  const record = records?.[0];
   return (
     <>
       <Link
@@ -38,76 +22,99 @@ export function ClientDetailPage({ id }: { id: string }) {
         <ArrowLeft className="size-4" />
         All clients
       </Link>
-      <PageHeading
-        title={record.name}
-        description={record.email}
-        actions={<ClientStatusBadge status={record.status} />}
-      />
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      {error ? (
         <Card className="p-5">
-          <h2 className="mb-5 text-base font-semibold">Account information</h2>
-          <DetailFields
-            fields={[
-              { label: "Name", value: record.name },
-              { label: "Email", value: record.email },
-              { label: "City", value: record.city },
-              { label: "Sign-in provider", value: record.provider },
-              { label: "Joined", value: formatDate(record.joined) },
-              { label: "Last active", value: formatDate(record.lastActive) },
-            ]}
-          />
-        </Card>
-        <Card className="p-5">
-          <h2 className="text-base font-semibold">Account access</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Suspend or restore access to the consumer app. Actual account
-            enforcement will be handled by the server.
+          <p role="alert" className="text-sm text-destructive">
+            {error}
           </p>
-          {record.lastReason && (
-            <div className="mt-4 rounded-xl bg-muted p-3">
-              <p className="text-xs font-medium text-muted-foreground">
-                Last decision · preview
-              </p>
-              <p className="mt-1 break-words text-sm">{record.lastReason}</p>
-            </div>
-          )}
-          <Button
-            className="mt-4 w-full"
-            variant={record.status === "active" ? "danger" : "primary"}
-            disabled={!preview || unavailable}
-            onClick={() =>
-              setAction(record.status === "active" ? "suspended" : "active")
-            }
-          >
-            {record.status === "active" ? "Suspend client" : "Reinstate client"}
+          <Button className="mt-3" variant="outline" onClick={refresh}>
+            Retry
           </Button>
         </Card>
-      </div>
-      <h2 className="mb-3 mt-6 text-base font-semibold">Activity</h2>
-      <div className="grid grid-cols-2 gap-4">
-        <MetricCard
-          label="Event views"
-          value={record.eventViews}
-          icon={Eye}
-          caption="Sample activity"
-        />
-        <MetricCard
-          label="Saved events"
-          value={record.savedEvents}
-          icon={Heart}
-          iconClass="bg-ember/10 text-ember"
-          caption="Sample activity"
-        />
-      </div>
-      {action && (
-        <ConfirmAction
-          title={label}
-          description={`Review the access change for ${record.name}.`}
-          confirmLabel={label}
-          danger={action === "suspended"}
-          onClose={() => setAction(null)}
-          onConfirm={(reason) => changeStatus(record.id, action, reason)}
-        />
+      ) : !record ? (
+        <Card className="p-5 text-sm">Loading account…</Card>
+      ) : (
+        <>
+          <PageHeading
+            title={
+              record.username ||
+              record.name ||
+              record.phone ||
+              record.email ||
+              "Unnamed account"
+            }
+            description={
+              record.name ||
+              record.phone ||
+              record.email ||
+              "Registered account"
+            }
+            actions={<ClientStatusBadge status={record.status} />}
+          />
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+            <Card className="p-5">
+              <h2 className="mb-5 text-base font-semibold">
+                Account information
+              </h2>
+              <DetailFields
+                fields={[
+                  { label: "Username", value: record.username },
+                  { label: "Name", value: record.name },
+                  {
+                    label: "Phone",
+                    value: record.phone
+                      ? record.phone +
+                        (record.phoneVerified ? " · Verified" : " · Unverified")
+                      : null,
+                  },
+                  {
+                    label: "Email",
+                    value: record.email
+                      ? record.email +
+                        (record.emailVerified ? " · Verified" : " · Unverified")
+                      : null,
+                  },
+                  {
+                    label: "Connected accounts",
+                    value: record.connectedAccounts.join(", ") || "None",
+                  },
+                  { label: "Joined", value: formatDate(record.joined) },
+                  {
+                    label: "Last active",
+                    value: record.lastActive
+                      ? formatDate(record.lastActive)
+                      : null,
+                  },
+                ]}
+              />
+            </Card>
+            <Card className="p-5">
+              <h2 className="mb-3 text-base font-semibold">Account access</h2>
+              <ClientStatusBadge status={record.status} />
+              <p className="mt-3 text-sm text-muted-foreground">
+                Account status is read directly from Clerk. Suspension and
+                reinstatement will be connected in the account-management
+                module.
+              </p>
+            </Card>
+          </div>
+          <h2 className="mb-3 mt-6 text-base font-semibold">Activity</h2>
+          <div className="grid grid-cols-2 gap-4">
+            <MetricCard
+              label="Event views"
+              value={null}
+              icon={Eye}
+              caption="Not connected"
+            />
+            <MetricCard
+              label="Saved events"
+              value={null}
+              icon={Heart}
+              iconClass="bg-ember/10 text-ember"
+              caption="Not connected"
+            />
+          </div>
+        </>
       )}
     </>
   );

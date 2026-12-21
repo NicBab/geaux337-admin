@@ -1,4 +1,5 @@
 "use client";
+import { UserButton } from "@clerk/nextjs";
 import { Menu, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -6,6 +7,7 @@ import { ThemeMenu } from "./ThemeMenu";
 const titles: Record<string, string> = {
   "/": "Dashboard",
   "/events": "Events",
+  "/ticketing": "Ticketing",
   "/clients": "Clients",
   "/organizers": "Organizers",
   "/analytics": "Analytics",
@@ -32,6 +34,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
       </div>
       <div className="flex shrink-0 items-center gap-2">
         <ThemeMenu />
+        <UserButton />
         <Link
           href="/settings"
           aria-label="Admin settings"

@@ -1,5 +1,9 @@
 "use client";
 import { useState } from "react";
+import { Plus } from "lucide-react";
+import { CreateEventModal } from "./CreateEventModal";
+import { getPromotionPlan } from "../event-promotions";
+import { categoryLabels } from "../event-categories";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
@@ -11,15 +15,6 @@ import type { AdminEvent } from "../events.types";
 import { useEventCatalog } from "../hooks/useEventCatalog";
 import { EventStatusBadge, eventStatuses } from "./EventStatusBadge";
 import { Button } from "@/components/ui/Button";
-const categoryLabels = {
-  music: "Music",
-  food: "Food & Drink",
-  festivals: "Festivals",
-  family: "Family",
-  sports: "Sports",
-  arts: "Arts & Culture",
-  nightlife: "Nightlife",
-};
 const columns: TableColumn<AdminEvent>[] = [
   {
     id: "title",
@@ -34,6 +29,11 @@ const columns: TableColumn<AdminEvent>[] = [
           <p className="text-xs font-normal text-muted-foreground">
             {categoryLabels[r.category]} · {r.city}
           </p>
+          {r.promotion_plan && r.promotion_plan !== "standard" && (
+            <p className="mt-0.5 text-xs font-medium text-brand">
+              {getPromotionPlan(r.promotion_plan).name} · selected
+            </p>
+          )}
         </div>
       </div>
     ),
@@ -79,6 +79,7 @@ export function EventListPage({
   initialSearch?: string;
 }) {
   const { records, unavailable } = useEventCatalog();
+  const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState("all");
   const [category, setCategory] = useState("all");
@@ -104,15 +105,20 @@ export function EventListPage({
     <>
       <PageHeading
         title="Events"
-        description="Review, moderate, and monitor every event listing on the platform."
+        description="Create, review, and monitor every event listing on the platform."
         actions={
-          <Button
-            variant="outline"
-            onClick={() => setStatus("pending_review")}
-            disabled={unavailable}
-          >
-            Review queue ({unavailable ? "—" : pending})
-          </Button>
+          <>
+            <Button
+              variant="outline"
+              onClick={() => setStatus("pending_review")}
+              disabled={unavailable}
+            >
+              Review queue ({unavailable ? "—" : pending})
+            </Button>
+            <Button onClick={() => setCreating(true)}>
+              <Plus className="size-4" /> Create event
+            </Button>
+          </>
         }
       />
       <Card className="overflow-hidden">
@@ -176,6 +182,18 @@ export function EventListPage({
             : `${rows.length} of ${records.length} events`}
         </p>
       </Card>
+      {creating && (
+        <CreateEventModal
+          onClose={() => setCreating(false)}
+          onCreated={() => {
+            setSearch("");
+            setStatus("all");
+            setCategory("all");
+            setSort("recent");
+            setCreating(false);
+          }}
+        />
+      )}
     </>
   );
 }

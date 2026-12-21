@@ -1,19 +1,20 @@
 "use client";
 import { Users } from "lucide-react";
 import { MetricCard } from "@/components/ui/MetricCard";
-import { useClientCatalog } from "../hooks/useClientCatalog";
+import { useClients } from "../hooks/useClients";
 export function ClientOverview() {
-  const { records, unavailable } = useClientCatalog();
-  const active = records.filter((r) => r.status === "active").length;
+  const { total, error } = useClients();
   return (
     <MetricCard
       label="Consumer accounts"
-      value={unavailable ? null : records.length}
+      value={total ?? null}
       icon={Users}
       caption={
-        unavailable
-          ? "Not connected"
-          : `${active} active accounts · sample catalog`
+        error
+          ? "Directory unavailable"
+          : total === undefined
+            ? "Loading accounts…"
+            : "Registered Clerk accounts"
       }
     />
   );

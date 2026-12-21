@@ -1,43 +1,51 @@
 "use client";
 import { useState } from "react";
+import { RefreshCw } from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { FilterToolbar } from "@/components/ui/FilterToolbar";
-import { Select } from "@/components/ui/Select";
 import { formatDate } from "@/lib/dates";
-import type { ClientAccount } from "../clients.types";
-import { useClientCatalog } from "../hooks/useClientCatalog";
+import type { DirectoryClient } from "../clients.types";
+import { useClients } from "../hooks/useClients";
 import { ClientStatusBadge } from "./ClientStatusBadge";
-const columns: TableColumn<ClientAccount>[] = [
+const columns: TableColumn<DirectoryClient>[] = [
   {
     id: "name",
     title: "Client",
-    render: (r) => (
-      <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm text-brand">
-          {r.name
-            .split(" ")
-            .map((n) => n[0])
-            .slice(0, 2)
-            .join("")}
-        </span>
-        <span>
-          <span className="block font-semibold">{r.name}</span>
-          <span className="block text-xs font-normal text-muted-foreground">
-            {r.email}
+    render: (r) => {
+      const label =
+        r.username || r.name || r.phone || r.email || "Unnamed account";
+      return (
+        <div className="flex items-center gap-3">
+          <span className="grid size-10 shrink-0 place-items-center rounded-full bg-brand-soft text-sm text-brand">
+            {label.slice(0, 2).toUpperCase()}
           </span>
-        </span>
-      </div>
-    ),
+          <span>
+            <span className="block font-semibold">{label}</span>
+            {r.name && r.username && (
+              <span className="block text-xs font-normal text-muted-foreground">
+                {r.name}
+              </span>
+            )}
+          </span>
+        </div>
+      );
+    },
   },
-  { id: "city", title: "City", render: (r) => r.city },
-  { id: "provider", title: "Sign-in provider", render: (r) => r.provider },
+  { id: "phone", title: "Phone", render: (r) => r.phone ?? "—" },
+  { id: "email", title: "Email", render: (r) => r.email ?? "—" },
+  {
+    id: "connected",
+    title: "Connected accounts",
+    render: (r) => r.connectedAccounts.join(", ") || "—",
+  },
   { id: "joined", title: "Joined", render: (r) => formatDate(r.joined) },
   {
     id: "lastActive",
     title: "Last active",
-    render: (r) => formatDate(r.lastActive),
+    render: (r) => (r.lastActive ? formatDate(r.lastActive) : "—"),
   },
   {
     id: "status",
@@ -46,18 +54,12 @@ const columns: TableColumn<ClientAccount>[] = [
   },
 ];
 export function ClientListPage() {
-  const { records, unavailable } = useClientCatalog();
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("all");
-  const [provider, setProvider] = useState("all");
-  const rows = records.filter(
-    (r) =>
-      (status === "all" || r.status === status) &&
-      (provider === "all" || r.provider === provider) &&
-      [r.name, r.email, r.city].some((v) =>
-        v.toLowerCase().includes(search.trim().toLowerCase()),
-      ),
-  );
+  const [page, setPage] = useState(1);
+  const { records, total, pageSize, error, refresh } = useClients({
+    page,
+    search,
+  });
   return (
     <>
       <PageHeading
@@ -67,48 +69,60 @@ export function ClientListPage() {
       <Card className="overflow-hidden">
         <FilterToolbar
           search={search}
-          onSearch={setSearch}
-          placeholder="Search clients"
+          onSearch={(value) => {
+            setSearch(value);
+            setPage(1);
+          }}
+          placeholder="Search username, name, phone, or email"
           onClear={() => {
             setSearch("");
-            setStatus("all");
-            setProvider("all");
+            setPage(1);
           }}
         >
-          <Select
-            aria-label="Filter client status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-          >
-            <option value="all">All statuses</option>
-            <option value="active">Active</option>
-            <option value="suspended">Suspended</option>
-          </Select>
-          <Select
-            aria-label="Filter sign-in provider"
-            value={provider}
-            onChange={(e) => setProvider(e.target.value)}
-          >
-            <option value="all">All providers</option>
-            {[...new Set(records.map((r) => r.provider))].sort().map((p) => (
-              <option key={p}>{p}</option>
-            ))}
-          </Select>
+          <Button variant="outline" onClick={refresh}>
+            <RefreshCw className="size-4" />
+            Refresh
+          </Button>
         </FilterToolbar>
-        <DataTable
-          rows={rows}
-          columns={columns}
-          href={(r) => `/clients/${r.id}`}
-          label="Clients"
-          empty={
-            unavailable ? "Client data not connected" : "No matching clients"
-          }
-        />
-        <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
-          {unavailable
-            ? "Data unavailable"
-            : `${rows.length} of ${records.length} clients`}
-        </p>
+        {error ? (
+          <p role="alert" className="p-5 text-sm text-destructive">
+            {error}
+          </p>
+        ) : !records ? (
+          <p className="p-5 text-sm">Loading accounts…</p>
+        ) : (
+          <DataTable
+            rows={records}
+            columns={columns}
+            href={(r) => "/clients/" + encodeURIComponent(r.id)}
+            label="Clients"
+            empty="No matching registered accounts"
+          />
+        )}
+        {records && total !== undefined && pageSize && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border p-4 text-sm">
+            <span>
+              {total} accounts · Page {page} of{" "}
+              {Math.max(1, Math.ceil(total / pageSize))}
+            </span>
+            <div className="flex gap-2">
+              <Button
+                variant="outline"
+                disabled={page === 1}
+                onClick={() => setPage((p) => p - 1)}
+              >
+                Previous
+              </Button>
+              <Button
+                variant="outline"
+                disabled={page * pageSize >= total}
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        )}
       </Card>
     </>
   );

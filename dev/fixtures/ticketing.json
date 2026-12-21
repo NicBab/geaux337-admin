@@ -1,0 +1,35 @@
+[
+  {
+    "id": "preview-art",
+    "eventTitle": "Beginner Watercolor Class",
+    "organizerName": "Sample Arts Studio",
+    "capacity": 12,
+    "sold": 5,
+    "checkedIn": 2,
+    "refunded": 1,
+    "salesCents": 12500,
+    "refundedCents": 2500
+  },
+  {
+    "id": "preview-pottery",
+    "eventTitle": "Intro to Pottery",
+    "organizerName": "Sample Arts Studio",
+    "capacity": 10,
+    "sold": 2,
+    "checkedIn": 0,
+    "refunded": 0,
+    "salesCents": 6000,
+    "refundedCents": 0
+  },
+  {
+    "id": "preview-cooking",
+    "eventTitle": "Cajun Cooking Workshop",
+    "organizerName": "Sample Cajun Cooking Studio",
+    "capacity": 8,
+    "sold": 3,
+    "checkedIn": 1,
+    "refunded": 0,
+    "salesCents": 6000,
+    "refundedCents": 0
+  }
+]

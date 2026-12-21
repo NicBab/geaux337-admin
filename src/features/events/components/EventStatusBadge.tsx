@@ -10,6 +10,8 @@ export const eventStatuses: Record<
   cancelled: { label: "Cancelled", tone: "neutral" },
   rejected: { label: "Rejected", tone: "negative" },
   unpublished: { label: "Unpublished", tone: "neutral" },
+  passed: { label: "Passed", tone: "warning" },
+  archived: { label: "Archived", tone: "neutral" },
 };
 export function EventStatusBadge({ status }: { status: EventStatus }) {
   return <StatusBadge {...eventStatuses[status]} />;
