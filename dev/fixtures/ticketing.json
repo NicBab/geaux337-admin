@@ -8,7 +8,8 @@
     "checkedIn": 2,
     "refunded": 1,
     "salesCents": 12500,
-    "refundedCents": 2500
+    "refundedCents": 2500,
+    "platformFeeCents": 250
   },
   {
     "id": "preview-pottery",
@@ -19,7 +20,8 @@
     "checkedIn": 0,
     "refunded": 0,
     "salesCents": 6000,
-    "refundedCents": 0
+    "refundedCents": 0,
+    "platformFeeCents": 120
   },
   {
     "id": "preview-cooking",
@@ -30,6 +32,7 @@
     "checkedIn": 1,
     "refunded": 0,
     "salesCents": 6000,
-    "refundedCents": 0
+    "refundedCents": 0,
+    "platformFeeCents": 120
   }
 ]

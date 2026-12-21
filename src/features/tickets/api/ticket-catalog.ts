@@ -16,12 +16,14 @@ function isRecord(value: unknown): value is TicketSalesRecord {
       "refunded",
       "salesCents",
       "refundedCents",
+      "platformFeeCents",
     ].every(
       (key) =>
         typeof row[key] === "number" &&
         Number.isSafeInteger(row[key]) &&
         Number(row[key]) >= 0,
     ) &&
+    Number(row.platformFeeCents) <= Number(row.salesCents) &&
     Number(row.checkedIn) <= Number(row.sold) &&
     Number(row.sold) <= Number(row.capacity)
   );

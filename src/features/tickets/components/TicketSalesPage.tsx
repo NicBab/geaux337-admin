@@ -1,17 +1,18 @@
 "use client";
 import { useState } from "react";
-import { Ticket, Wallet, Users, RotateCcw, CreditCard } from "lucide-react";
+import { CreditCard } from "lucide-react";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
-import { MetricCard } from "@/components/ui/MetricCard";
+import {
+  TicketSalesMetrics,
+  ticketCurrency as currency,
+} from "./TicketSalesMetrics";
 import { DataTable, type TableColumn } from "@/components/ui/DataTable";
 import { Select } from "@/components/ui/Select";
 import { Label } from "@/components/ui/Label";
 import type { DevelopmentCatalog } from "@/lib/development-catalog";
 import type { TicketSalesRecord } from "../tickets.types";
 
-const currency = (cents: number) =>
-  (cents / 100).toLocaleString("en-US", { style: "currency", currency: "USD" });
 const columns: TableColumn<TicketSalesRecord>[] = [
   {
     id: "event",
@@ -42,8 +43,18 @@ const columns: TableColumn<TicketSalesRecord>[] = [
   },
   {
     id: "sales",
-    title: "Ticket sales",
-    render: (row) => currency(row.salesCents),
+    title: "Total sales",
+    render: (row) => currency(row.salesCents + row.refundedCents),
+  },
+  {
+    id: "platform",
+    title: "Geaux337",
+    render: (row) => currency(row.platformFeeCents),
+  },
+  {
+    id: "organizer-allocation",
+    title: "Organizer*",
+    render: (row) => currency(row.salesCents - row.platformFeeCents),
   },
   {
     id: "refunds",
@@ -63,15 +74,6 @@ export function TicketSalesPage({
   const rows = catalog.records.filter(
     (row) => organizer === "all" || row.organizerName === organizer,
   );
-  const totals = rows.reduce(
-    (sum, row) => ({
-      sold: sum.sold + row.sold,
-      checkedIn: sum.checkedIn + row.checkedIn,
-      sales: sum.sales + row.salesCents,
-      refunds: sum.refunds + row.refundedCents,
-    }),
-    { sold: 0, checkedIn: 0, sales: 0, refunds: 0 },
-  );
   const available = !catalog.unavailable;
   return (
     <>
@@ -79,36 +81,14 @@ export function TicketSalesPage({
         title="Ticketing"
         description="Platform-wide ticket sales, inventory and event attendance."
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <MetricCard
-          label="Ticket sales"
-          value={available ? currency(totals.sales) : null}
-          icon={Wallet}
-          caption="After refunds, before fees"
-        />
-        <MetricCard
-          label="Tickets sold"
-          value={available ? totals.sold : null}
-          icon={Ticket}
-        />
-        <MetricCard
-          label="Checked in"
-          value={available ? totals.checkedIn : null}
-          icon={Users}
-        />
-        <MetricCard
-          label="Refunds"
-          value={available ? currency(totals.refunds) : null}
-          icon={RotateCcw}
-        />
-      </div>
+      <TicketSalesMetrics rows={rows} available={available} />
       <Card className="mt-5">
         <div className="flex flex-wrap items-end justify-between gap-3 p-5">
           <div>
             <h2 className="font-semibold">Sales by event</h2>
             <p className="mt-1 text-xs text-muted-foreground">
               {available
-                ? "Fictional reporting records · not Stripe transactions."
+                ? "Sample sales and 2% illustrative platform fees · not Stripe transactions."
                 : "Ticket sales will be available after backend integration."}
             </p>
           </div>
@@ -133,9 +113,16 @@ export function TicketSalesPage({
         <DataTable
           rows={rows}
           columns={columns}
+          href={(row) => `/ticketing/${row.id}`}
           label="Ticket sales"
           empty="Ticket sales not connected"
         />
+        {available && (
+          <p className="px-5 py-3 text-xs text-muted-foreground">
+            *Organizer allocation is before Stripe processing fees; select an
+            event to view its metrics.
+          </p>
+        )}
       </Card>
       <Card className="mt-5 p-5">
         <div className="flex gap-3">

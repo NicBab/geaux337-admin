@@ -8,4 +8,5 @@ export type TicketSalesRecord = {
   refunded: number;
   salesCents: number;
   refundedCents: number;
+  platformFeeCents: number;
 };
