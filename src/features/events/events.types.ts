@@ -49,6 +49,7 @@ export type AdminEvent = {
   capacity?: number;
   remaining?: number;
   image_url?: string;
+  imageId?: string | null;
   views: number | null;
   saves: number | null;
   ticket_clicks: number | null;
@@ -76,6 +77,7 @@ export type EventFormValues = {
   city: string;
   age_info: string;
   image_url: string;
+  imageId: string | null;
   ticket_mode: TicketMode;
   promotion_plan: PromotionPlanId;
   website_url: string;
@@ -97,6 +99,7 @@ export type EventWrite = {
   city: string;
   ageInfo: string;
   imageUrl: string | null;
+  imageId?: string | null;
   websiteUrl: string | null;
   latitude: number | null;
   longitude: number | null;
@@ -132,3 +135,5 @@ export type AdminEventWrite = EventWrite & { hostName: string };
 export type ModerationAction = "PUBLISH" | "REJECT" | "UNPUBLISH" | "CANCEL";
 
 export type PromotionAction = "GRANT" | "REVOKE";
+
+export type EventImagePreview = { imageId: string; previewDataUrl: string };

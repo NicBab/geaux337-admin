@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/Card";
 import { Button, buttonClass } from "@/components/ui/Button";
 import { DetailFields } from "@/components/ui/DetailFields";
 import { ConfirmAction } from "@/components/ui/ConfirmAction";
+import { useEventImage } from "../hooks/useEventImage";
 import { MediaImage } from "@/components/ui/MediaImage";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { formatDate, formatTime } from "@/lib/dates";
@@ -36,6 +37,9 @@ export function EventDetailPage({ id }: { id: string }) {
   const { records, loading, unavailable, error, busy, refresh, changeStatus } =
     useEventCatalog();
   const record = records.find((r) => r.id === id);
+  const image = useEventImage(
+    record?.image_url ? null : (record?.imageId ?? null),
+  );
   const [action, setAction] = useState<{
     status: EventStatus;
     record: AdminEvent;
@@ -117,11 +121,19 @@ export function EventDetailPage({ id }: { id: string }) {
         <Card className="overflow-hidden">
           <div className="aspect-[2.8/1] bg-muted">
             <MediaImage
-              src={record.image_url}
+              src={record.image_url ?? image.preview}
               alt={record.title}
               className="h-full w-full"
             />
           </div>
+          {image.previewError && (
+            <p role="alert" className="px-5 pt-3 text-xs text-destructive">
+              {image.previewError}{" "}
+              <Button variant="ghost" onClick={image.retryPreview}>
+                Retry preview
+              </Button>
+            </p>
+          )}
           <div className="p-5">
             <h2 className="mb-4 text-base font-semibold">Listing details</h2>
             <DetailFields

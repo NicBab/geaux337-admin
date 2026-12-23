@@ -22,6 +22,7 @@ const initialValues: EventFormValues = {
   city: "Lafayette",
   age_info: "All ages",
   image_url: "",
+  imageId: null,
   ticket_mode: "none",
   promotion_plan: "standard",
   website_url: "",
@@ -91,7 +92,8 @@ function initial(event?: AdminEvent): EventFormValues {
     address: event.address,
     city: event.city,
     age_info: event.age_info,
-    image_url: event.image_url ?? "",
+    image_url: event.imageId ? "" : (event.image_url ?? ""),
+    imageId: event.imageId ?? null,
     ticket_mode: event.ticket_mode,
     promotion_plan: event.promotion_plan ?? "standard",
     website_url: event.website_url ?? "",
@@ -111,6 +113,7 @@ export function useEventForm(event?: AdminEvent) {
     setValues((previous) => ({
       ...previous,
       [key]: value,
+      ...(key === "image_url" ? { imageId: null } : {}),
       ...((key === "address" || key === "city") && previous[key] !== value
         ? { location: null }
         : {}),
@@ -118,6 +121,10 @@ export function useEventForm(event?: AdminEvent) {
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
 
+  function selectImage(imageId: string | null) {
+    setValues((previous) => ({ ...previous, imageId, image_url: "" }));
+    setErrors((previous) => ({ ...previous, image_url: undefined }));
+  }
   function selectLocation(
     suggestion: EventFormValues["location"] & { address: string; city: string },
   ) {
@@ -209,7 +216,8 @@ export function useEventForm(event?: AdminEvent) {
       address: values.address.trim(),
       city: values.city,
       ageInfo: values.age_info,
-      imageUrl: values.image_url.trim() || null,
+      imageId: values.imageId,
+      imageUrl: values.imageId ? null : values.image_url.trim() || null,
       websiteUrl: values.website_url.trim() || null,
       latitude: values.location?.latitude ?? null,
       longitude: values.location?.longitude ?? null,
@@ -226,5 +234,5 @@ export function useEventForm(event?: AdminEvent) {
       intent: status === "published" ? "PUBLISH" : "DRAFT",
     };
   }
-  return { values, errors, set, build, selectLocation };
+  return { values, errors, set, build, selectLocation, selectImage };
 }

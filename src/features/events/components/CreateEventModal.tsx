@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarPlus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useEventCatalog } from "../hooks/useEventCatalog";
+import { useEventImage } from "../hooks/useEventImage";
 import { useEventForm } from "../hooks/useEventForm";
 import { EventDetailsFields } from "./EventDetailsFields";
 import { EventScheduleFields } from "./EventScheduleFields";
@@ -24,9 +25,11 @@ export function CreateEventModal({
   const dialog = useRef<HTMLDialogElement>(null);
   const { unavailable, busy, save } = useEventCatalog();
   const [original] = useState(event);
-  const { values, errors, set, build, selectLocation } = useEventForm(original);
+  const { values, errors, set, build, selectLocation, selectImage } =
+    useEventForm(original);
+  const image = useEventImage(values.imageId);
   const [notice, setNotice] = useState("");
-  const editable = !unavailable && !busy;
+  const editable = !unavailable && !busy && !image.uploading;
   const native = values.ticket_mode === "native";
 
   useEffect(() => {
@@ -38,7 +41,7 @@ export function CreateEventModal({
   }, []);
 
   function close() {
-    if (busy) return;
+    if (busy || image.uploading) return;
     dialog.current?.close();
     onClose();
   }
@@ -104,14 +107,14 @@ export function CreateEventModal({
             type="button"
             aria-label="Close create event"
             onClick={close}
-            disabled={busy}
+            disabled={busy || image.uploading}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="size-5" />
           </button>
         </header>
         <fieldset
-          disabled={busy || unavailable}
+          disabled={busy || unavailable || image.uploading}
           className="bg-background/60 p-4 sm:p-6"
         >
           {unavailable && (
@@ -138,6 +141,9 @@ export function CreateEventModal({
             <div className="min-w-0 space-y-4">
               <EventImageField
                 value={values.image_url}
+                imageId={values.imageId}
+                image={image}
+                onSelect={selectImage}
                 error={errors.image_url}
                 onChange={(value) => set("image_url", value)}
                 disabled={!editable}
@@ -161,7 +167,11 @@ export function CreateEventModal({
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" disabled={busy} onClick={close}>
+            <Button
+              variant="ghost"
+              disabled={busy || image.uploading}
+              onClick={close}
+            >
               Cancel
             </Button>
             <Button
