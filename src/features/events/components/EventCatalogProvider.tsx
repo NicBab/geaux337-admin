@@ -1,95 +1,51 @@
 "use client";
-import { createContext, useState, type ReactNode } from "react";
-import type { DevelopmentCatalog } from "@/lib/development-catalog";
-import { eventPhase } from "@/lib/dates";
+import { createContext, type ReactNode } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { useLiveEventCatalog } from "../hooks/useLiveEventCatalog";
+import { promotionAt } from "../event-promotions";
 import { useEventClock } from "../hooks/useEventClock";
-import { isPromotionPlan } from "../event-promotions";
-import type { AdminEvent, EventStatus, PromotionPlanId } from "../events.types";
-type ContextValue = DevelopmentCatalog<AdminEvent> & {
-  changeStatus: (id: string, status: EventStatus, reason: string) => void;
-  updatePromotionPlan: (id: string, plan: PromotionPlanId) => boolean;
-  addPreviewEvent: (event: AdminEvent) => boolean;
-};
-export const EventCatalogContext = createContext<ContextValue | null>(null);
-function allowed(row: AdminEvent, status: EventStatus, now: number): boolean {
-  if (row.status === "published" && eventPhase(row, now) === "archived")
-    return false;
-  if (row.ticket_mode === "native" && status === "published") return false;
+type Catalog = ReturnType<typeof useLiveEventCatalog>;
+
+export const EventCatalogContext = createContext<Catalog | null>(null);
+export function EventCatalogProvider({ children }: { children: ReactNode }) {
+  const { getToken, sessionId, isLoaded, isSignedIn } = useAuth();
+  if (!isLoaded)
+    return (
+      <p className="p-6 text-sm text-muted-foreground">Loading workspace…</p>
+    );
+  if (!isSignedIn || !sessionId)
+    return (
+      <p className="p-6 text-sm text-muted-foreground">Sign in to continue.</p>
+    );
   return (
-    (row.status === "pending_review" &&
-      (status === "published" || status === "rejected")) ||
-    ((row.status === "published" || row.status === "passed") &&
-      (status === "rejected" || status === "unpublished"))
+    <SessionCatalog key={sessionId} getToken={getToken}>
+      {children}
+    </SessionCatalog>
   );
 }
-export function EventCatalogProvider({
-  catalog,
-  initialNow,
+function SessionCatalog({
+  getToken,
   children,
 }: {
-  catalog: DevelopmentCatalog<AdminEvent>;
-  initialNow: number;
+  getToken: () => Promise<string | null>;
   children: ReactNode;
 }) {
-  const [records, setRecords] = useState(catalog.records);
-  const now = useEventClock(initialNow);
-  const displayRecords: AdminEvent[] = records.map((record) => {
-    if (record.status !== "published") return record;
-    const phase = eventPhase(record, now);
-    return phase === "upcoming" ? record : { ...record, status: phase };
-  });
-  function changeStatus(id: string, status: EventStatus, reason: string) {
-    if (!catalog.preview || catalog.unavailable || !reason.trim()) return;
-    setRecords((previous) =>
-      previous.map((row) =>
-        row.id === id && allowed(row, status, now)
-          ? { ...row, status, lastReason: reason.trim() }
-          : row,
-      ),
-    );
-  }
-  function addPreviewEvent(event: AdminEvent): boolean {
-    if (
-      !catalog.preview ||
-      catalog.unavailable ||
-      !event.id.startsWith("preview-") ||
-      event.organizerId !== null ||
-      !["draft", "published"].includes(event.status) ||
-      (event.status === "published" && event.ticket_mode === "native")
-    )
-      return false;
-    setRecords((previous) => [event, ...previous]);
-    return true;
-  }
-  function updatePromotionPlan(id: string, plan: PromotionPlanId): boolean {
-    const record = displayRecords.find((row) => row.id === id);
-    if (
-      !catalog.preview ||
-      catalog.unavailable ||
-      !isPromotionPlan(plan) ||
-      !record ||
-      !["draft", "published", "pending_review"].includes(record.status)
-    )
-      return false;
-    setRecords((previous) =>
-      previous.map((row) =>
-        row.id === id
-          ? { ...row, promotion_plan: plan === "standard" ? undefined : plan }
-          : row,
-      ),
-    );
-    return true;
-  }
+  const catalog = useLiveEventCatalog(getToken);
+
+  const now = useEventClock(0);
+  const records = catalog.records
+    .map((record) => {
+      if (record.status !== "published" && record.status !== "passed")
+        return record;
+      if (record.archiveAt && Date.parse(record.archiveAt) <= now)
+        return { ...record, status: "archived" as const };
+      if (record.end_time && Date.parse(record.end_time) <= now)
+        return { ...record, status: "passed" as const };
+      return record;
+    })
+    .map((record) => promotionAt(record, now));
   return (
-    <EventCatalogContext.Provider
-      value={{
-        ...catalog,
-        records: displayRecords,
-        changeStatus,
-        addPreviewEvent,
-        updatePromotionPlan,
-      }}
-    >
+    <EventCatalogContext.Provider value={{ ...catalog, records }}>
       {children}
     </EventCatalogContext.Provider>
   );

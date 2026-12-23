@@ -10,7 +10,7 @@ export const metricLabels: Record<ActivityMetric, string> = {
   eventViews: "Event views",
   saves: "Event saves",
   ticketClicks: "Ticket link clicks",
-  newRegistrations: "New registrations",
+  newAccounts: "New app accounts",
 };
 export function ActivityChart({
   records,
@@ -28,8 +28,8 @@ export function ActivityChart({
         title="Platform activity"
         description={
           unavailable
-            ? "Usage analytics not connected"
-            : `Daily ${metricLabels[metric].toLowerCase()} · sample activity`
+            ? "Usage analytics unavailable"
+            : `Daily ${metricLabels[metric].toLowerCase()} · Central time`
         }
         action={
           <Select

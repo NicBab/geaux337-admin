@@ -17,26 +17,44 @@ import { MediaImage } from "@/components/ui/MediaImage";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { formatDate, formatTime } from "@/lib/dates";
 import { useEventCatalog } from "../hooks/useEventCatalog";
+import { CreateEventModal } from "./CreateEventModal";
 import { EventPromotionPanel } from "./EventPromotionPanel";
 import { businessWebsiteUrl } from "../event-website";
 import { EventStatusBadge } from "./EventStatusBadge";
-import type { EventStatus } from "../events.types";
+import type {
+  EventStatus,
+  ModerationAction,
+  AdminEvent,
+} from "../events.types";
 const labels: Partial<Record<EventStatus, string>> = {
   published: "Approve event",
   rejected: "Reject event",
   unpublished: "Unpublish event",
+  cancelled: "Cancel event",
 };
 export function EventDetailPage({ id }: { id: string }) {
-  const { records, preview, unavailable, changeStatus } = useEventCatalog();
+  const { records, loading, unavailable, error, busy, refresh, changeStatus } =
+    useEventCatalog();
   const record = records.find((r) => r.id === id);
-  const [action, setAction] = useState<EventStatus | null>(null);
+  const [action, setAction] = useState<{
+    status: EventStatus;
+    record: AdminEvent;
+  } | null>(null);
+  const [editing, setEditing] = useState<AdminEvent | null>(null);
   if (!record)
     return (
       <>
         <PageHeading
-          title="Event unavailable"
-          description="This listing is not available in the current catalog."
+          title={loading ? "Loading event…" : "Event unavailable"}
+          description={
+            error ?? "This listing is not available in the current catalog."
+          }
         />
+        {!loading && unavailable && (
+          <Button onClick={refresh} variant="outline" className="mr-2">
+            Retry
+          </Button>
+        )}
         <Link href="/events" className={buttonClass("outline")}>
           Back to events
         </Link>
@@ -44,11 +62,28 @@ export function EventDetailPage({ id }: { id: string }) {
     );
   const website = businessWebsiteUrl(record.website_url);
   const actions: EventStatus[] =
-    record.status === "pending_review"
-      ? ["published", "rejected"]
-      : record.status === "published" || record.status === "passed"
-        ? ["rejected", "unpublished"]
-        : [];
+    record.status === "draft"
+      ? ["rejected", "cancelled"]
+      : record.status === "pending_review"
+        ? ["published", "rejected", "cancelled"]
+        : record.status === "published"
+          ? ["rejected", "unpublished", "cancelled"]
+          : record.status === "passed"
+            ? ["rejected", "unpublished"]
+            : record.status === "unpublished"
+              ? ["published", "cancelled"]
+              : record.status === "rejected"
+                ? ["published"]
+                : [];
+  const canEdit =
+    record.organizationId === null &&
+    ["draft", "published"].includes(record.status);
+  const moderation: Partial<Record<EventStatus, ModerationAction>> = {
+    published: "PUBLISH",
+    rejected: "REJECT",
+    unpublished: "UNPUBLISH",
+    cancelled: "CANCEL",
+  };
   return (
     <>
       <Link
@@ -61,7 +96,22 @@ export function EventDetailPage({ id }: { id: string }) {
       <PageHeading
         title={record.title}
         description={`${record.city} · ${record.organizerName}`}
-        actions={<EventStatusBadge status={record.status} />}
+        actions={
+          <>
+            <EventStatusBadge status={record.status} />
+            {canEdit && (
+              <Button
+                disabled={busy || unavailable}
+                onClick={() => setEditing(record)}
+              >
+                Edit event
+              </Button>
+            )}
+            <Button variant="outline" disabled={busy} onClick={refresh}>
+              Refresh
+            </Button>
+          </>
+        }
       />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <Card className="overflow-hidden">
@@ -144,7 +194,7 @@ export function EventDetailPage({ id }: { id: string }) {
             {record.lastReason && (
               <div className="mt-4 rounded-xl bg-muted p-3">
                 <p className="text-xs font-medium text-muted-foreground">
-                  Last decision · preview
+                  Last decision
                 </p>
                 <p className="mt-1 break-words text-sm">{record.lastReason}</p>
               </div>
@@ -154,12 +204,12 @@ export function EventDetailPage({ id }: { id: string }) {
                 <Button
                   key={item}
                   disabled={
-                    !preview ||
+                    busy ||
                     unavailable ||
                     (item === "published" && record.ticket_mode === "native")
                   }
                   variant={item === "published" ? "primary" : "danger"}
-                  onClick={() => setAction(item)}
+                  onClick={() => setAction({ status: item, record })}
                 >
                   {labels[item]}
                 </Button>
@@ -196,7 +246,10 @@ export function EventDetailPage({ id }: { id: string }) {
                         label: "Maximum per order",
                         value: record.max_per_order ?? 6,
                       },
-                      { label: "Remaining spots", value: record.remaining },
+                      {
+                        label: "Remaining spots",
+                        value: record.remaining ?? "Not available",
+                      },
                     ]
                   : []),
               ]}
@@ -228,6 +281,9 @@ export function EventDetailPage({ id }: { id: string }) {
         </div>
       </div>
       <h2 className="mb-3 mt-6 text-base font-semibold">Listing engagement</h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        All-time views, saves and external ticket-link clicks.
+      </p>
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
         <MetricCard label="Event views" value={record.views} icon={Eye} />
         <MetricCard
@@ -242,18 +298,30 @@ export function EventDetailPage({ id }: { id: string }) {
           icon={MousePointerClick}
         />
       </div>
+      {editing && (
+        <CreateEventModal
+          event={editing}
+          onClose={() => setEditing(null)}
+          onCreated={() => setEditing(null)}
+        />
+      )}
       {action && (
         <ConfirmAction
-          title={labels[action] ?? "Update event"}
+          title={labels[action.status] ?? "Update event"}
           description={
-            action === "rejected"
+            action.status === "rejected"
               ? `Reject ${record.title} and remove it from public discovery. Its record and metrics will be retained.`
               : `Confirm the listing decision for ${record.title}.`
           }
-          confirmLabel={labels[action] ?? "Confirm"}
-          danger={action !== "published"}
+          confirmLabel={labels[action.status] ?? "Confirm"}
+          danger={action.status !== "published"}
+          live
           onClose={() => setAction(null)}
-          onConfirm={(reason) => changeStatus(record.id, action, reason)}
+          onConfirm={async (reason) => {
+            const decision = moderation[action.status];
+            if (!decision) throw new Error("Invalid moderation decision.");
+            await changeStatus(action.record, decision, reason);
+          }}
         />
       )}
     </>

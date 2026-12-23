@@ -13,10 +13,14 @@ const timeFormat = new Intl.DateTimeFormat("en-US", {
   minute: "2-digit",
 });
 export function formatDate(value: string) {
-  return dateFormat.format(new Date(value));
+  return value && Number.isFinite(Date.parse(value))
+    ? dateFormat.format(new Date(value))
+    : "Not scheduled";
 }
 export function formatTime(value: string) {
-  return timeFormat.format(new Date(value));
+  return value && Number.isFinite(Date.parse(value))
+    ? timeFormat.format(new Date(value))
+    : "—";
 }
 
 type EventSchedule = { start_time: string; end_time?: string };

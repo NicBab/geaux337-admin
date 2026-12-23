@@ -1,8 +1,8 @@
 "use client";
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, RefreshCw } from "lucide-react";
 import { CreateEventModal } from "./CreateEventModal";
-import { getPromotionPlan } from "../event-promotions";
+import { promotionStatusLabel } from "../event-promotions";
 import { categoryLabels } from "../event-categories";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
@@ -29,9 +29,10 @@ const columns: TableColumn<AdminEvent>[] = [
           <p className="text-xs font-normal text-muted-foreground">
             {categoryLabels[r.category]} · {r.city}
           </p>
-          {r.promotion_plan && r.promotion_plan !== "standard" && (
+          {(r.promotionGrant ||
+            (r.promotion_plan && r.promotion_plan !== "standard")) && (
             <p className="mt-0.5 text-xs font-medium text-brand">
-              {getPromotionPlan(r.promotion_plan).name} · selected
+              {promotionStatusLabel(r.promotion_plan, r.promotionGrant)}
             </p>
           )}
         </div>
@@ -64,7 +65,7 @@ const columns: TableColumn<AdminEvent>[] = [
   {
     id: "views",
     title: "Views",
-    render: (r) => r.views.toLocaleString("en-US"),
+    render: (r) => r.views?.toLocaleString("en-US") ?? "—",
     className: "text-right tabular",
   },
   {
@@ -78,7 +79,8 @@ export function EventListPage({
 }: {
   initialSearch?: string;
 }) {
-  const { records, unavailable } = useEventCatalog();
+  const { records, unavailable, loading, error, busy, refresh } =
+    useEventCatalog();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState("all");
@@ -97,7 +99,7 @@ export function EventListPage({
       sort === "date"
         ? a.start_time.localeCompare(b.start_time)
         : sort === "views"
-          ? b.views - a.views
+          ? (b.views ?? 0) - (a.views ?? 0)
           : b.submitted.localeCompare(a.submitted),
     );
   const pending = records.filter((r) => r.status === "pending_review").length;
@@ -115,13 +117,28 @@ export function EventListPage({
             >
               Review queue ({unavailable ? "—" : pending})
             </Button>
-            <Button onClick={() => setCreating(true)}>
+            <Button
+              variant="outline"
+              disabled={busy || loading}
+              onClick={refresh}
+            >
+              <RefreshCw className="size-4" /> Refresh
+            </Button>
+            <Button
+              disabled={unavailable || busy}
+              onClick={() => setCreating(true)}
+            >
               <Plus className="size-4" /> Create event
             </Button>
           </>
         }
       />
       <Card className="overflow-hidden">
+        {error && (
+          <p role="alert" className="px-4 pt-4 text-sm text-destructive">
+            {error}
+          </p>
+        )}
         <FilterToolbar
           search={search}
           onSearch={setSearch}
@@ -173,12 +190,18 @@ export function EventListPage({
           href={(r) => `/events/${r.id}`}
           label="Events"
           empty={
-            unavailable ? "Event data not connected" : "No matching events"
+            loading
+              ? "Loading events…"
+              : unavailable
+                ? "Unable to load events"
+                : "No matching events"
           }
         />
         <p className="border-t border-border px-4 py-3 text-xs text-muted-foreground">
           {unavailable
-            ? "Data unavailable"
+            ? loading
+              ? "Loading…"
+              : "Data unavailable"
             : `${rows.length} of ${records.length} events`}
         </p>
       </Card>

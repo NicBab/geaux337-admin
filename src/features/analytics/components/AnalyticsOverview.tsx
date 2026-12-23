@@ -26,11 +26,12 @@ export function AnalyticsOverview({
         label="Average daily active users"
         value={avg}
         icon={Users}
-        caption="Selected date range"
+        caption="Signed-in consumer users · selected range"
       />
       <MetricCard
-        label="New registrations"
-        value={sum("newRegistrations")}
+        label="New app accounts"
+        value={sum("newAccounts")}
+        caption="First Geaux337 account activity"
         icon={UserPlus}
         iconClass="bg-bayou/10 text-bayou"
       />
@@ -43,6 +44,7 @@ export function AnalyticsOverview({
       <MetricCard
         label="Event saves"
         value={sum("saves")}
+        caption="Successful save actions"
         icon={Heart}
         iconClass="bg-ember/10 text-ember"
       />

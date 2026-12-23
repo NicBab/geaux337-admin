@@ -2,10 +2,15 @@
 import { useState } from "react";
 import { TZDate } from "@date-fns/tz";
 import { format } from "date-fns";
-import type { AdminEvent, EventFormValues } from "../events.types";
+import type {
+  AdminEvent,
+  AdminEventWrite,
+  EventFormValues,
+} from "../events.types";
 
 const timeZone = "America/Chicago";
 const initialValues: EventFormValues = {
+  location: null,
   title: "",
   organizerName: "Geaux337",
   description: "",
@@ -61,36 +66,101 @@ function secureUrl(value: string) {
   }
 }
 
-export function useEventForm() {
-  const [values, setValues] = useState<EventFormValues>(initialValues);
+function localDate(value: string) {
+  return value
+    ? format(
+        new TZDate(new Date(value).getTime(), timeZone),
+        "yyyy-MM-dd'T'HH:mm",
+      )
+    : "";
+}
+function initial(event?: AdminEvent): EventFormValues {
+  if (!event) return initialValues;
+  return {
+    location:
+      event.latitude !== null && event.longitude !== null
+        ? { latitude: event.latitude, longitude: event.longitude }
+        : null,
+    title: event.title,
+    organizerName: event.organizerName,
+    description: event.description,
+    category: event.category,
+    startLocal: localDate(event.start_time),
+    endLocal: localDate(event.end_time),
+    venue_name: event.venue_name,
+    address: event.address,
+    city: event.city,
+    age_info: event.age_info,
+    image_url: event.image_url ?? "",
+    ticket_mode: event.ticket_mode,
+    promotion_plan: event.promotion_plan ?? "standard",
+    website_url: event.website_url ?? "",
+    ticket_url: event.ticket_url ?? "",
+    price: String(event.price),
+    max_per_order: String(event.max_per_order ?? 6),
+    capacity: event.capacity === undefined ? "" : String(event.capacity),
+  };
+}
+export function useEventForm(event?: AdminEvent) {
+  const [values, setValues] = useState<EventFormValues>(() => initial(event));
   const [errors, setErrors] = useState<Errors>({});
   function set<K extends keyof EventFormValues>(
     key: K,
     value: EventFormValues[K],
   ) {
-    setValues((previous) => ({ ...previous, [key]: value }));
+    setValues((previous) => ({
+      ...previous,
+      [key]: value,
+      ...((key === "address" || key === "city") && previous[key] !== value
+        ? { location: null }
+        : {}),
+    }));
     setErrors((previous) => ({ ...previous, [key]: undefined }));
   }
 
-  function build(status: "draft" | "published"): AdminEvent | null {
+  function selectLocation(
+    suggestion: EventFormValues["location"] & { address: string; city: string },
+  ) {
+    setValues((previous) => ({
+      ...previous,
+      address: suggestion.address,
+      city: suggestion.city,
+      location: {
+        latitude: suggestion.latitude,
+        longitude: suggestion.longitude,
+      },
+    }));
+    setErrors((previous) => ({ ...previous, address: undefined }));
+  }
+  function build(status: "draft" | "published"): AdminEventWrite | null {
+    const mustComplete = status === "published";
     const next: Errors = {};
     const title = values.title.trim();
     const organizerName = values.organizerName.trim();
     if (!title) next.title = "Enter an event name.";
     if (!organizerName) next.organizerName = "Enter a host or organizer name.";
-    if (!values.description.trim()) next.description = "Describe your event.";
-    if (!values.venue_name.trim()) next.venue_name = "Enter a venue name.";
-    if (!values.address.trim()) next.address = "Enter the venue address.";
+    if (mustComplete && !values.description.trim())
+      next.description = "Describe your event.";
+    if (mustComplete && !values.venue_name.trim())
+      next.venue_name = "Enter a venue name.";
+    if (mustComplete && !values.address.trim())
+      next.address = "Enter the venue address.";
     const start = utcDate(values.startLocal);
     const end = utcDate(values.endLocal);
-    if (!start) next.startLocal = "Choose a valid Central start date and time.";
-    if (!end) next.endLocal = "Choose a valid Central end date and time.";
+    if ((mustComplete || values.startLocal) && !start)
+      next.startLocal = "Choose a valid Central start date and time.";
+    if ((mustComplete || values.endLocal) && !end)
+      next.endLocal = "Choose a valid Central end date and time.";
     if (start && end && end <= start)
       next.endLocal = "End time must be after the start time.";
 
     const external = values.ticket_mode === "external";
     const native = values.ticket_mode === "native";
-    if (external && !secureUrl(values.ticket_url.trim()))
+    if (
+      external &&
+      (mustComplete || values.ticket_url.trim()) &&
+      !secureUrl(values.ticket_url.trim())
+    )
       next.ticket_url = "Enter a full HTTPS ticket URL.";
     if (values.website_url.trim() && !secureUrl(values.website_url.trim()))
       next.website_url = "Enter a full HTTPS business website URL.";
@@ -114,50 +184,47 @@ export function useEventForm() {
     const capacity = Number(values.capacity);
     if (
       native &&
+      values.capacity.trim() !== "" &&
       (!Number.isSafeInteger(capacity) || capacity < 1 || capacity > 100000)
     )
       next.capacity = "Enter a whole-number capacity from 1 to 100,000.";
-    if (
-      values.image_url &&
-      !/^data:image\/(jpeg|png|webp);base64,/.test(values.image_url) &&
-      !secureUrl(values.image_url)
-    )
-      next.image_url = "Use a valid HTTPS image URL or local image.";
+    if (values.image_url.trim() && !secureUrl(values.image_url.trim()))
+      next.image_url = "Use a valid HTTPS image URL.";
+    if (native && values.capacity.trim() && maxPerOrder > capacity)
+      next.max_per_order = "Maximum tickets per order cannot exceed capacity.";
     setErrors(next);
     if (Object.keys(next).length || (native && status === "published"))
       return null;
 
     return {
-      id: `preview-${crypto.randomUUID()}`,
       title,
-      organizerId: null,
-      organizerName,
+      hostName: organizerName,
       description: values.description.trim(),
-      category: values.category,
-      status,
-      start_time: start,
-      end_time: end,
-      venue_name: values.venue_name.trim(),
+      category: values.category.toUpperCase() as Uppercase<
+        EventFormValues["category"]
+      >,
+      startsAt: start || null,
+      endsAt: end || null,
+      venueName: values.venue_name.trim(),
       address: values.address.trim(),
       city: values.city,
-      age_info: values.age_info,
-      image_url: values.image_url || undefined,
-      ticket_mode: values.ticket_mode,
-      promotion_plan:
-        values.promotion_plan === "standard"
-          ? undefined
-          : values.promotion_plan,
-      website_url: values.website_url.trim() || undefined,
-      ticket_url: external ? values.ticket_url.trim() : undefined,
-      price: external || native ? price : 0,
-      max_per_order: native ? maxPerOrder : undefined,
-      capacity: native ? capacity : undefined,
-      remaining: native ? capacity : undefined,
-      views: 0,
-      saves: 0,
-      ticket_clicks: 0,
-      submitted: new Date().toISOString(),
+      ageInfo: values.age_info,
+      imageUrl: values.image_url.trim() || null,
+      websiteUrl: values.website_url.trim() || null,
+      latitude: values.location?.latitude ?? null,
+      longitude: values.location?.longitude ?? null,
+      ticketMode: values.ticket_mode.toUpperCase() as Uppercase<
+        EventFormValues["ticket_mode"]
+      >,
+      ticketUrl: external ? values.ticket_url.trim() || null : null,
+      priceCents: external || native ? Math.round(price * 100) : 0,
+      maxPerOrder: native ? maxPerOrder : null,
+      capacity: native && values.capacity.trim() ? capacity : null,
+      requestedPromotionPlan: values.promotion_plan.toUpperCase() as Uppercase<
+        EventFormValues["promotion_plan"]
+      >,
+      intent: status === "published" ? "PUBLISH" : "DRAFT",
     };
   }
-  return { values, errors, set, build };
+  return { values, errors, set, build, selectLocation };
 }

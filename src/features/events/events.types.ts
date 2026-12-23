@@ -11,14 +11,26 @@ export type EventCategory =
   "music" | "food" | "festivals" | "family" | "sports" | "arts" | "nightlife";
 export type PromotionPlanId =
   "standard" | "category_1d" | "category_3d" | "category_7d" | "homepage_1d";
+export type PromotionGrant = {
+  plan: Uppercase<PromotionPlanId>;
+  startsAt: string;
+  endsAt: string;
+  status: "ACTIVE" | "EXPIRED" | "REVOKED" | "INACTIVE";
+  source: "COMPLIMENTARY";
+};
 export type TicketMode = "none" | "external" | "native";
 export type AdminEvent = {
   id: string;
+  version: number;
+  archiveAt: string | null;
+  latitude: number | null;
+  longitude: number | null;
   title: string;
   description: string;
   category: EventCategory;
   status: EventStatus;
   organizerId: string | null;
+  organizationId: string | null;
   organizerName: string;
   start_time: string;
   end_time: string;
@@ -29,20 +41,30 @@ export type AdminEvent = {
   price: number;
   ticket_mode: TicketMode;
   promotion_plan?: PromotionPlanId;
+  promotionGrant?: PromotionGrant | null;
+  promotionEligible?: boolean;
   website_url?: string;
   ticket_url?: string;
   max_per_order?: number;
   capacity?: number;
   remaining?: number;
   image_url?: string;
-  views: number;
-  saves: number;
-  ticket_clicks: number;
+  views: number | null;
+  saves: number | null;
+  ticket_clicks: number | null;
   submitted: string;
   lastReason?: string;
 };
 
+export type EventLocation = { latitude: number; longitude: number };
+export type LocationSuggestion = EventLocation & {
+  label: string;
+  address: string;
+  city: string;
+};
+
 export type EventFormValues = {
+  location: EventLocation | null;
   title: string;
   organizerName: string;
   description: string;
@@ -62,3 +84,51 @@ export type EventFormValues = {
   max_per_order: string;
   capacity: string;
 };
+
+// Batch 18 server management API contract.
+export type EventWrite = {
+  title: string;
+  description: string;
+  category: Uppercase<EventCategory>;
+  startsAt: string | null;
+  endsAt: string | null;
+  venueName: string;
+  address: string;
+  city: string;
+  ageInfo: string;
+  imageUrl: string | null;
+  websiteUrl: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  ticketMode: Uppercase<TicketMode>;
+  ticketUrl: string | null;
+  priceCents: number;
+  capacity: number | null;
+  maxPerOrder: number | null;
+  requestedPromotionPlan: Uppercase<PromotionPlanId>;
+  intent: "DRAFT" | "PUBLISH";
+};
+export type ManagementEvent = Omit<EventWrite, "intent"> & {
+  id: string;
+  organizationId: string | null;
+  organizerApplicationId: string | null;
+  hostName: string;
+  status: Uppercase<EventStatus>;
+  archiveAt: string | null;
+  version: number;
+  createdAt: string;
+  lastReason: string | null;
+  promotionGrant?: PromotionGrant | null;
+  promotionEligible?: boolean;
+  metrics?: { views: number; saves: number; ticketClicks: number } | null;
+};
+export type ManagementEventPage = {
+  events: ManagementEvent[];
+  total: number;
+  page: number;
+  pageSize: number;
+};
+export type AdminEventWrite = EventWrite & { hostName: string };
+export type ModerationAction = "PUBLISH" | "REJECT" | "UNPUBLISH" | "CANCEL";
+
+export type PromotionAction = "GRANT" | "REVOKE";

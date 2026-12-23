@@ -9,20 +9,24 @@ import { EventDetailsFields } from "./EventDetailsFields";
 import { EventScheduleFields } from "./EventScheduleFields";
 import { TicketModeFields } from "./TicketModeFields";
 import { PromotionFields } from "./PromotionFields";
+import type { AdminEvent } from "../events.types";
 import { EventImageField } from "./EventImageField";
 
 export function CreateEventModal({
+  event,
   onClose,
   onCreated,
 }: {
+  event?: AdminEvent;
   onClose: () => void;
   onCreated: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { preview, unavailable, addPreviewEvent } = useEventCatalog();
-  const { values, errors, set, build } = useEventForm();
+  const { unavailable, busy, save } = useEventCatalog();
+  const [original] = useState(event);
+  const { values, errors, set, build, selectLocation } = useEventForm(original);
   const [notice, setNotice] = useState("");
-  const canPreview = preview && !unavailable;
+  const editable = !unavailable && !busy;
   const native = values.ticket_mode === "native";
 
   useEffect(() => {
@@ -34,21 +38,33 @@ export function CreateEventModal({
   }, []);
 
   function close() {
+    if (busy) return;
     dialog.current?.close();
     onClose();
   }
 
-  function create(status: "draft" | "published") {
-    if (!canPreview || (native && status === "published")) return;
-    const event = build(status);
-    if (!event) {
+  async function create(status: "draft" | "published") {
+    if (
+      !editable ||
+      (native && status === "published") ||
+      (original?.status === "published" && status === "draft")
+    )
+      return;
+    const input = build(status);
+    if (!input) {
       setNotice("Please review the marked fields before continuing.");
       return;
     }
-    if (addPreviewEvent(event)) {
+    setNotice("");
+    try {
+      await save(input, original);
       dialog.current?.close();
       onCreated();
-    } else setNotice("The local event preview is unavailable.");
+    } catch (error) {
+      setNotice(
+        error instanceof Error ? error.message : "Unable to save event.",
+      );
+    }
   }
 
   return (
@@ -66,7 +82,7 @@ export function CreateEventModal({
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
-          create("published");
+          void create("published");
         }}
         className="block"
       >
@@ -76,30 +92,34 @@ export function CreateEventModal({
               id="create-event-title"
               className="text-xl font-semibold tracking-tight"
             >
-              Create new event
+              {original ? "Edit event" : "Create new event"}
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Create an event directly as a platform administrator.
+              {original
+                ? "Update this platform event."
+                : "Create an event directly as a platform administrator."}
             </p>
           </div>
           <button
             type="button"
             aria-label="Close create event"
             onClick={close}
+            disabled={busy}
             className="grid size-9 shrink-0 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             <X className="size-5" />
           </button>
         </header>
-        <div className="bg-background/60 p-4 sm:p-6">
-          <p
-            className="mb-4 rounded-xl border border-brand/25 bg-brand-soft px-4 py-3 text-xs text-brand"
-            role="status"
-          >
-            {canPreview
-              ? "Development preview only. Events stay in this browser session and are not published to Geaux337."
-              : "Event saving will be available when the backend is connected."}
-          </p>
+        <fieldset
+          disabled={busy || unavailable}
+          className="bg-background/60 p-4 sm:p-6"
+        >
+          {unavailable && (
+            <p role="alert" className="mb-4 text-sm text-destructive">
+              Event service unavailable. Close this form and refresh the
+              listing.
+            </p>
+          )}
           <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <div className="min-w-0 space-y-4">
               <EventDetailsFields
@@ -108,6 +128,8 @@ export function CreateEventModal({
                 onChange={set}
               />
               <EventScheduleFields
+                editable={editable}
+                onSelectLocation={selectLocation}
                 values={values}
                 errors={errors}
                 onChange={set}
@@ -118,7 +140,7 @@ export function CreateEventModal({
                 value={values.image_url}
                 error={errors.image_url}
                 onChange={(value) => set("image_url", value)}
-                preview={canPreview}
+                disabled={!editable}
               />
               <TicketModeFields
                 values={values}
@@ -131,7 +153,7 @@ export function CreateEventModal({
               />
             </div>
           </div>
-        </div>
+        </fieldset>
         <footer className="border-t border-border bg-card px-5 py-4 sm:px-6">
           {notice && (
             <p role="alert" className="mb-3 text-sm text-destructive">
@@ -139,20 +161,24 @@ export function CreateEventModal({
             </p>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={close}>
+            <Button variant="ghost" disabled={busy} onClick={close}>
               Cancel
             </Button>
             <Button
               variant="outline"
-              disabled={!canPreview}
-              onClick={() => create("draft")}
+              disabled={!editable || original?.status === "published"}
+              onClick={() => void create("draft")}
             >
               <Save className="size-4" />
               Save draft
             </Button>
-            <Button type="submit" disabled={!canPreview || native}>
+            <Button type="submit" disabled={!editable || native}>
               <CalendarPlus className="size-4" />
-              Publish preview
+              {busy
+                ? "Saving…"
+                : original?.status === "published"
+                  ? "Save changes"
+                  : "Publish event"}
             </Button>
           </div>
         </footer>

@@ -5,7 +5,9 @@ export type ActivityDay = {
   eventViews: number;
   saves: number;
   ticketClicks: number;
-  newRegistrations: number;
+  newAccounts: number;
 };
 export type ActivityMetric =
-  "activeUsers" | "eventViews" | "saves" | "ticketClicks" | "newRegistrations";
+  "activeUsers" | "eventViews" | "saves" | "ticketClicks" | "newAccounts";
+
+export type AnalyticsCatalog = { records: ActivityDay[]; unavailable: boolean };
