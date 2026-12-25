@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Plus, RefreshCw } from "lucide-react";
 import { CreateEventModal } from "./CreateEventModal";
 import { promotionStatusLabel } from "../event-promotions";
+import { useEventCategories } from "../hooks/useEventCategories";
+import { CreateCategoryModal } from "./CreateCategoryModal";
 import { categoryLabels } from "../event-categories";
 import { PageHeading } from "@/components/layout/PageHeading";
 import { Card } from "@/components/ui/Card";
@@ -27,7 +29,8 @@ const columns: TableColumn<AdminEvent>[] = [
         <div className="min-w-0">
           <p className="max-w-56 truncate font-semibold">{r.title}</p>
           <p className="text-xs font-normal text-muted-foreground">
-            {categoryLabels[r.category]} · {r.city}
+            {r.categoryLabel ?? categoryLabels[r.category] ?? r.category} ·{" "}
+            {r.city}
           </p>
           {(r.promotionGrant ||
             (r.promotion_plan && r.promotion_plan !== "standard")) && (
@@ -81,6 +84,9 @@ export function EventListPage({
 }) {
   const { records, unavailable, loading, error, busy, refresh } =
     useEventCatalog();
+  const { categories, categoriesError, refreshCategories } =
+    useEventCategories();
+  const [addingCategory, setAddingCategory] = useState(false);
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [status, setStatus] = useState("all");
@@ -110,6 +116,9 @@ export function EventListPage({
         description="Create, review, and monitor every event listing on the platform."
         actions={
           <>
+            <Button variant="outline" onClick={() => setAddingCategory(true)}>
+              <Plus className="size-4" /> Create category
+            </Button>
             <Button
               variant="outline"
               onClick={() => setStatus("pending_review")}
@@ -120,7 +129,10 @@ export function EventListPage({
             <Button
               variant="outline"
               disabled={busy || loading}
-              onClick={refresh}
+              onClick={() => {
+                refresh();
+                refreshCategories();
+              }}
             >
               <RefreshCw className="size-4" /> Refresh
             </Button>
@@ -134,6 +146,18 @@ export function EventListPage({
         }
       />
       <Card className="overflow-hidden">
+        {categoriesError && (
+          <p role="alert" className="px-4 pt-4 text-sm text-destructive">
+            {categoriesError}{" "}
+            <button
+              type="button"
+              className="underline"
+              onClick={refreshCategories}
+            >
+              Retry
+            </button>
+          </p>
+        )}
         {error && (
           <p role="alert" className="px-4 pt-4 text-sm text-destructive">
             {error}
@@ -168,7 +192,7 @@ export function EventListPage({
             onChange={(e) => setCategory(e.target.value)}
           >
             <option value="all">All categories</option>
-            {Object.entries(categoryLabels).map(([value, label]) => (
+            {categories.map(({ id: value, label }) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -205,6 +229,15 @@ export function EventListPage({
             : `${rows.length} of ${records.length} events`}
         </p>
       </Card>
+      {addingCategory && (
+        <CreateCategoryModal
+          onClose={() => setAddingCategory(false)}
+          onCreated={() => {
+            refreshCategories();
+            setAddingCategory(false);
+          }}
+        />
+      )}
       {creating && (
         <CreateEventModal
           onClose={() => setCreating(false)}

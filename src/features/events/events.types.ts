@@ -7,8 +7,8 @@ export type EventStatus =
   | "unpublished"
   | "passed"
   | "archived";
-export type EventCategory =
-  "music" | "food" | "festivals" | "family" | "sports" | "arts" | "nightlife";
+export type EventCategory = string;
+export type CategoryOption = { id: string; label: string };
 export type PromotionPlanId =
   "standard" | "category_1d" | "category_3d" | "category_7d" | "homepage_1d";
 export type PromotionGrant = {
@@ -28,6 +28,7 @@ export type AdminEvent = {
   title: string;
   description: string;
   category: EventCategory;
+  categoryLabel?: string;
   status: EventStatus;
   organizerId: string | null;
   organizationId: string | null;
@@ -91,7 +92,8 @@ export type EventFormValues = {
 export type EventWrite = {
   title: string;
   description: string;
-  category: Uppercase<EventCategory>;
+  category: string;
+  categoryLabel?: string;
   startsAt: string | null;
   endsAt: string | null;
   venueName: string;
