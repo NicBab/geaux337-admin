@@ -12,6 +12,7 @@ import type {
   AdminEventWrite,
   ModerationAction,
   PromotionAction,
+  PromotionSelection,
 } from "../events.types";
 
 async function request<T>(
@@ -132,12 +133,13 @@ export async function changeEventPromotion(
   event: AdminEvent,
   action: PromotionAction,
   reason: string,
+  selection?: PromotionSelection,
 ) {
   const result = await request<{ event: ManagementEvent }>(
     token,
     "admin/" + encodeURIComponent(event.id) + "/promotion",
     "POST",
-    { action, reason, version: event.version },
+    { action, reason, version: event.version, ...selection },
   );
   return fromRecord(result.event);
 }

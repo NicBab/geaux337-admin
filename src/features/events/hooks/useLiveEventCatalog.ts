@@ -11,6 +11,7 @@ import type {
   AdminEventWrite,
   ModerationAction,
   PromotionAction,
+  PromotionSelection,
 } from "../events.types";
 
 type Snapshot = { revision: number; records: AdminEvent[]; error?: string };
@@ -85,7 +86,11 @@ export function useLiveEventCatalog(getToken: () => Promise<string | null>) {
       event: AdminEvent,
       action: PromotionAction,
       reason: string,
-    ) => mutate((token) => changeEventPromotion(token, event, action, reason)),
+      selection?: PromotionSelection,
+    ) =>
+      mutate((token) =>
+        changeEventPromotion(token, event, action, reason, selection),
+      ),
     changeStatus: (
       event: AdminEvent,
       action: ModerationAction,

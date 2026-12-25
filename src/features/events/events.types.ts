@@ -16,7 +16,7 @@ export type PromotionGrant = {
   startsAt: string;
   endsAt: string;
   status: "ACTIVE" | "EXPIRED" | "REVOKED" | "INACTIVE";
-  source: "COMPLIMENTARY";
+  source: "COMPLIMENTARY" | "DEVELOPMENT";
 };
 export type TicketMode = "none" | "external" | "native";
 export type AdminEvent = {
@@ -134,6 +134,10 @@ export type ManagementEventPage = {
 export type AdminEventWrite = EventWrite & { hostName: string };
 export type ModerationAction = "PUBLISH" | "REJECT" | "UNPUBLISH" | "CANCEL";
 
-export type PromotionAction = "GRANT" | "REVOKE";
+export type PromotionAction = "GRANT" | "MODIFY" | "REVOKE";
+export type PromotionSelection = {
+  plan: Uppercase<Exclude<PromotionPlanId, "standard">>;
+  durationHours?: number;
+};
 
 export type EventImagePreview = { imageId: string; previewDataUrl: string };
